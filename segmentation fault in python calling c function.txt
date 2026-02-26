@@ -1,0 +1,56 @@
+// code for shared.so
+// compile with : gcc main.c -lgmp -fpic -shared -o shared.so
+
+#include <stdio.h>
+#include <gmp.h>
+
+#define BASE 10
+
+void _factorial(int n, mpz_t result) {
+    int factor;
+    mpz_t factor_mpz;
+
+    mpz_init(result);
+    mpz_init_set_ui(result, 1);
+
+    for (factor = 1; factor <= n; factor++) {
+        mpz_init(factor_mpz);
+        mpz_init_set_ui(factor_mpz, factor);
+        mpz_mul(result, result, factor_mpz);
+        mpz_clear(factor_mpz);
+    }
+}
+
+char *factorial(int n) {
+    char *result;
+    mpz_t result_mpz;
+
+    _factorial(n, result_mpz);
+    mpz_get_str(result, BASE, result_mpz);
+    mpz_clear(result_mpz);
+
+    return result;
+}
+
+int main(void) { // This runs without any apparent issues.
+    char *result = factorial(100);
+
+    printf("%s\n", result);
+
+    return 0;
+}
+
+
+// python code for Calling shared.so
+from ctypes import CDLL, c_void_p, c_char_p, c_int32, cast
+
+CLIB = CDLL("./shared.so")
+cfunc = CLIB.factorial
+cfunc.argtypes = [c_int32]
+cfunc.restype = c_char_p
+raw_pointer = cfunc(100)
+result = raw_pointer.decode()
+
+print(result)
+
+// where is the segmentation fault happening ?
